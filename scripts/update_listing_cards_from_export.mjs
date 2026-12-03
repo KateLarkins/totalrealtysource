@@ -51,17 +51,19 @@ for (let i = 0; i < starts.length; i += 1) {
   const start = starts[i], end = starts[i + 1] ?? html.length;
   pieces.push(html.slice(cursor, start));
   let segment = html.slice(start, end);
-  const modal = segment.match(/^<div class="card"[^>]*data-modal="([^"]+)"/)?.[1];
-  const embedded = modal?.match(/^listing(\d+)Modal$/)?.[1];
+  const openingCard = segment.match(/^<div class="card(?:\s+[^"]*)?"[^>]*>/)?.[0] || '';
+  const modal = openingCard.match(/data-modal="([^"]+)"/)?.[1];
+  const embedded = openingCard.match(/data-mls="(\d+)"/)?.[1] || modal?.match(/^listing(\d+)Modal$/)?.[1];
   const mls = embedded || legacyModalMls[modal];
   const row = byMls.get(mls);
   if (row) {
     const fullPhoto = leadPhotoOverrides[mls] || row['Photo URL'].replace(/^http:/, 'https:').replace(/\.jpg$/i, '-o.jpg');
     const price = Number(row['List Price']);
     const displayPrice = row['Property Type'] === 'Rental' ? `$${price.toLocaleString('en-US')}/month` : `$${price.toLocaleString('en-US')}`;
-    segment = segment.replace(/^<div class="card"([^>]*)>/, (all, attrs) => {
-      attrs = attrs.replace(/\sdata-dom="[^"]*"/, '').replace(/\sdata-mls="[^"]*"/, '');
-      return `<div class="card" data-mls="${mls}" data-dom="${row['Days on Market']}"${attrs}>`;
+    segment = segment.replace(/^<div class="card(?:\s+[^"]*)?"([^>]*)>/, (all, attrs) => {
+      attrs = attrs.replace(/\sdata-dom="[^"]*"/, '').replace(/\sdata-mls="[^"]*"/, '').replace(/\sdata-status="[^"]*"/, '');
+      const currentClass = ['A', 'P'].includes(row.Status) ? 'card' : 'card removed-listing';
+      return `<div class="${currentClass}" data-mls="${mls}" data-dom="${row['Days on Market']}" data-status="${row.Status}"${attrs}>`;
     });
     segment = segment.replace(/(<div class="card"[^>]*>[\s\S]*?<img\s+[^>]*src=")[^"]+/, `$1${fullPhoto}`);
     const modalPos = segment.indexOf(`id="${modal}"`);
@@ -78,7 +80,9 @@ for (let i = 0; i < starts.length; i += 1) {
 html = pieces.join('');
 fs.writeFileSync(htmlPath, html);
 const displayExclusions = new Set();
-const activeMls = new Set(rows.filter(row => row.Status === 'A' && !displayExclusions.has(row['List Number'])).map(row => row['List Number']));
+// Pending listings remain marketable inventory and should stay visible with
+// their current MLS status. Treat Active and Pending as current inventory.
+const activeMls = new Set(rows.filter(row => ['A', 'P'].includes(row.Status) && !displayExclusions.has(row['List Number'])).map(row => row['List Number']));
 const siteMls = new Set([...html.matchAll(/<div class="card"[^>]*data-mls="(\d+)"/g)].map(match => match[1]));
 const missingActive = [...activeMls].filter(mls => !siteMls.has(mls));
 const noLongerActive = [...siteMls].filter(mls => !activeMls.has(mls));

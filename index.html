@@ -393,8 +393,8 @@ document.querySelectorAll('.listing-save').forEach(button=>button.addEventListen
 document.querySelectorAll('[data-closed-listings]').forEach(x=>x.textContent=(196).toLocaleString('en-US'));
 const activeListingCountTargets=()=>document.querySelectorAll('#homepage-property-count,#overview-property-count,.professional-count strong,.desktop-editorial-count strong,.desktop-property-count strong');
 const setHomepageListingCount=total=>activeListingCountTargets().forEach(target=>target.textContent=Number(total).toLocaleString('en-US'));
-setHomepageListingCount(48);
-(async()=>{try{const r=await fetch('forsale.html',{cache:'no-store'}),d=new DOMParser().parseFromString(await r.text(),'text/html'),total=d.querySelectorAll('.card[data-map-category]').length;setHomepageListingCount(total);document.querySelectorAll('[data-home-preview]').forEach(preview=>{const card=d.querySelector('.card[data-modal=\"'+CSS.escape(preview.dataset.homePreview)+'\"]');if(!card){preview.remove();return;}preview.querySelector('strong').textContent=card.querySelector('.price').textContent;});const hint=document.getElementById('heroInventoryHint');if(hint)hint.textContent=`${total.toLocaleString('en-US')} current listings`;}catch(_){}})();
+setHomepageListingCount(54);
+(async()=>{try{const r=await fetch('forsale.html',{cache:'no-store'}),d=new DOMParser().parseFromString(await r.text(),'text/html'),total=d.querySelectorAll('.card[data-map-category]:not(.removed-listing)').length;setHomepageListingCount(total);document.querySelectorAll('[data-home-preview]').forEach(preview=>{const card=d.querySelector('.card[data-modal=\"'+CSS.escape(preview.dataset.homePreview)+'\"]:not(.removed-listing)');if(!card){preview.remove();return;}preview.querySelector('strong').textContent=card.querySelector('.price').textContent;});const hint=document.getElementById('heroInventoryHint');if(hint)hint.textContent=`${total.toLocaleString('en-US')} current listings`;}catch(_){}})();
 </script>
 <script src="nav-drawer.js?v=20261021-ui1"></script>
 <script src="analytics-events.js" defer></script>
